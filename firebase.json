@@ -1,0 +1,11 @@
+{
+  "hosting": {
+    "site": "dokanerhishab",
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}

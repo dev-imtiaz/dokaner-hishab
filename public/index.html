@@ -1,0 +1,3184 @@
+<!doctype html>
+<html lang="bn">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="theme-color" content="#0b6b52" />
+    <title>দোকানের হিসাব</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b6b52'/%3E%3Ctext x='32' y='44' font-size='34' text-anchor='middle' fill='%23ffd23f'%3E%E2%9C%93%3C/text%3E%3C/svg%3E"
+    />
+    <meta
+      name="description"
+      content="A Bengali shop point-of-sale and inventory app with official Saudi riyal symbol, barcode scanning with beep sound, carton stock calculation, user management, live search, date sorting, and detailed daily bills."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f2f6f4;
+        --surface: #ffffff;
+        --surface-alt: #e9f1ed;
+        --ink: #10251c;
+        --muted: #4e695e;
+        --line: #c8dad2;
+        --primary: #0b6b52;
+        --primary-dark: #08513e;
+        --primary-soft: #e1f2ec;
+        --accent: #ffd23f;
+        --accent-ink: #241c00;
+        --danger: #b3261e;
+        --danger-soft: #fdecea;
+        --warn: #9a5b00;
+        --warn-soft: #fff5db;
+        --shadow: 0 2px 10px rgba(11, 48, 36, 0.06);
+        --shadow-lg: 0 12px 32px rgba(11, 48, 36, 0.16);
+        --radius: 12px;
+        --radius-sm: 9px;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        overflow-x: clip;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          16px/1.5 "Hind Siliguri",
+          "Noto Sans Bengali",
+          system-ui,
+          sans-serif;
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        padding: calc(env(safe-area-inset-top, 0px) + 8px)
+          env(safe-area-inset-right, 0px)
+          calc(env(safe-area-inset-bottom, 0px) + 18px)
+          env(safe-area-inset-left, 0px);
+      }
+      main {
+        max-width: 680px;
+        margin: 0 auto;
+        padding: 10px 12px;
+      }
+
+      /* Typography & Currency */
+      h1,
+      h2,
+      h3,
+      h4 {
+        margin: 0 0 8px;
+        line-height: 1.25;
+        font-weight: 700;
+      }
+      h1 {
+        font-size: 24px;
+      }
+      h2 {
+        font-size: 19px;
+      }
+      h3 {
+        font-size: 16px;
+        margin-top: 14px;
+        color: var(--muted);
+      }
+      .price {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .sar-icon {
+        height: 0.88em;
+        width: auto;
+        display: inline-block;
+        flex-shrink: 0;
+        vertical-align: -0.08em;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 2px 8px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 600;
+        background: var(--primary-soft);
+        color: var(--primary);
+      }
+      .badge.staff {
+        background: #e7eef8;
+        color: #1d4e89;
+      }
+      .badge.warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+      }
+      .badge.danger {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      /* Header & Nav */
+      .topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        min-width: 0;
+      }
+      .brand-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: var(--primary);
+        flex-shrink: 0;
+      }
+      .brand-title {
+        font-size: 18px;
+        font-weight: 700;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .user-chip {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        min-width: 0;
+      }
+      nav {
+        display: flex;
+        gap: 5px;
+        margin-bottom: 10px;
+        overflow-x: auto;
+        padding-bottom: 2px;
+        scrollbar-width: none;
+      }
+      nav::-webkit-scrollbar {
+        display: none;
+      }
+      nav button {
+        flex: 1 1 0%;
+        min-width: 58px;
+        padding: 8px 6px;
+        font-size: 14px;
+        border-radius: 10px;
+        white-space: nowrap;
+      }
+
+      /* Controls */
+      button,
+      input,
+      select {
+        font: inherit;
+        min-height: 44px;
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        background: var(--surface);
+        color: var(--ink);
+        transition:
+          background 0.15s,
+          border-color 0.15s,
+          transform 0.08s,
+          box-shadow 0.15s;
+      }
+      input,
+      select {
+        width: 100%;
+        min-width: 0;
+        max-width: 100%;
+        font-size: 16px;
+      }
+      input:focus,
+      select:focus {
+        outline: none;
+        border-color: var(--primary);
+        box-shadow: 0 0 0 3px rgba(11, 107, 82, 0.14);
+      }
+      button {
+        cursor: pointer;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        flex-shrink: 0;
+      }
+      button:hover {
+        background: #f7fbf9;
+      }
+      button:active {
+        transform: scale(0.98);
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .go {
+        background: var(--primary);
+        color: #fff;
+        border-color: var(--primary);
+      }
+      .go:hover {
+        background: var(--primary-dark);
+      }
+      .soft {
+        background: var(--primary-soft);
+        color: var(--primary);
+        border-color: #b5d7ca;
+      }
+      .soft:hover {
+        background: #d4ebe2;
+      }
+      .del {
+        color: var(--danger);
+        border-color: #e9c3c0;
+        background: #fff;
+      }
+      .del:hover {
+        background: var(--danger-soft);
+      }
+      .del.armed {
+        background: var(--danger);
+        color: #fff;
+        border-color: var(--danger);
+      }
+      .wide {
+        width: 100%;
+      }
+      .sm {
+        min-height: 36px;
+        padding: 4px 10px;
+        font-size: 13px;
+        border-radius: 8px;
+      }
+      .icon-btn {
+        min-width: 44px;
+        padding: 6px 10px;
+      }
+
+      label {
+        display: grid;
+        gap: 4px;
+        font-size: 14px;
+        font-weight: 600;
+        margin: 8px 0;
+        color: var(--ink);
+        min-width: 0;
+        max-width: 100%;
+      }
+      label .hint {
+        font-weight: 400;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .label-text {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        flex-wrap: wrap;
+        min-width: 0;
+      }
+      .row {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        min-width: 0;
+      }
+      .row.wrap {
+        flex-wrap: wrap;
+      }
+      .row > .grow {
+        flex: 1 1 0%;
+        width: auto;
+        min-width: 0;
+      }
+      .grid-2 {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        align-items: end;
+      }
+      @media (max-width: 440px) {
+        .grid-2.stack-sm {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+
+      /* Status Toast */
+      #msg {
+        min-height: 0;
+        margin: 0 0 8px;
+        border-radius: var(--radius-sm);
+        font-weight: 600;
+        font-size: 14px;
+        transition: all 0.18s;
+        word-break: break-word;
+      }
+      #msg.show {
+        padding: 9px 12px;
+        background: var(--primary-soft);
+        color: var(--primary);
+        border: 1px solid #b5d7ca;
+      }
+      #msg.bad {
+        background: var(--danger-soft);
+        color: var(--danger);
+        border-color: #efc2bf;
+      }
+      #msg.warn {
+        background: var(--warn-soft);
+        color: var(--warn);
+        border-color: #f0d797;
+      }
+
+      /* Surfaces & Cards */
+      .panel {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 12px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+        max-width: 100%;
+      }
+      .panel.highlight {
+        background: #f7fcf9;
+        border-color: #98c8b6;
+      }
+      .item {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px 12px;
+        margin: 7px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        justify-content: space-between;
+        box-shadow: var(--shadow);
+        max-width: 100%;
+      }
+      .item.clickable {
+        cursor: pointer;
+      }
+      .item.clickable:hover {
+        border-color: var(--primary);
+        background: #f9fcfa;
+      }
+      .item-info {
+        min-width: 0;
+        flex: 1 1 160px;
+      }
+      .item-title {
+        font-weight: 700;
+        font-size: 16px;
+        word-break: break-word;
+      }
+      .item-meta {
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+        align-items: center;
+        margin-top: 2px;
+      }
+      .item-actions {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+
+      /* Scanner & Camera */
+      .scanner-box {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px;
+        margin-bottom: 10px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      .cam-box {
+        margin-top: 8px;
+        border-radius: var(--radius-sm);
+        overflow: hidden;
+        border: 1px solid var(--line);
+        background: #0f1d17;
+        max-width: 100%;
+      }
+      .cam-box:empty {
+        display: none;
+      }
+      .cam-box video {
+        max-width: 100% !important;
+        height: auto !important;
+        display: block;
+      }
+      .cam-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 6px 10px;
+        background: #10251c;
+        color: #fff;
+        font-size: 13px;
+        font-weight: 600;
+      }
+
+      /* Search & Sort Toolbar */
+      .toolbar {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-bottom: 8px;
+        align-items: center;
+      }
+      .toolbar .search-wrap {
+        flex: 1 1 200px;
+        position: relative;
+        min-width: 0;
+      }
+      .toolbar input[type="search"] {
+        width: 100%;
+        padding-left: 36px;
+      }
+      .search-icon {
+        position: absolute;
+        left: 11px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 17px;
+        height: 17px;
+        color: var(--muted);
+        pointer-events: none;
+      }
+      .toolbar select {
+        flex: 0 1 auto;
+        width: auto;
+        min-width: 155px;
+      }
+      .search-results {
+        background: var(--surface);
+        border: 1px solid var(--primary);
+        border-radius: var(--radius);
+        padding: 6px;
+        margin: 4px 0 10px;
+        box-shadow: var(--shadow);
+      }
+      .search-hit {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 8px 10px;
+        border-radius: 8px;
+        cursor: pointer;
+        border-bottom: 1px solid #eef4f1;
+      }
+      .search-hit:last-child {
+        border-bottom: none;
+      }
+      .search-hit:hover {
+        background: var(--primary-soft);
+      }
+
+      /* Total & KPIs */
+      .total {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-radius: var(--radius);
+        padding: 12px 14px;
+        margin: 10px 0;
+        font-size: 24px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        box-shadow: 0 3px 12px rgba(255, 210, 63, 0.35);
+      }
+      .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 8px;
+        margin: 8px 0 12px;
+      }
+      @media (max-width: 480px) {
+        main {
+          padding: 8px 10px;
+        }
+        .panel {
+          padding: 10px;
+        }
+        .topbar {
+          padding: 8px 10px;
+          gap: 6px;
+        }
+        .brand-title {
+          font-size: 16px;
+        }
+        nav button {
+          min-width: 0;
+          padding: 8px 4px;
+          font-size: 13px;
+        }
+        .toolbar select {
+          width: 100%;
+          min-width: 0;
+          flex: 1 1 100%;
+        }
+        .kpi-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .modal {
+          padding: 12px;
+        }
+        .total {
+          font-size: 21px;
+          padding: 10px 12px;
+        }
+      }
+      @media (max-width: 340px) {
+        .grid-2 {
+          grid-template-columns: minmax(0, 1fr);
+        }
+      }
+      .kpi {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        padding: 9px 10px;
+        box-shadow: var(--shadow);
+      }
+      .kpi.main-kpi {
+        background: var(--accent);
+        color: var(--accent-ink);
+        border-color: #e8bb22;
+      }
+      .kpi .kpi-label {
+        font-size: 12px;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .kpi.main-kpi .kpi-label {
+        color: #4d3a00;
+      }
+      .kpi .kpi-val {
+        font-size: 19px;
+        font-weight: 700;
+        margin-top: 2px;
+      }
+
+      /* Segmented toggle */
+      .segmented {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4px;
+        background: var(--surface-alt);
+        padding: 4px;
+        border-radius: 10px;
+        border: 1px solid var(--line);
+        margin: 6px 0 10px;
+      }
+      .segmented button {
+        min-height: 38px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 14px;
+        border-radius: 7px;
+      }
+      .segmented button.active {
+        background: var(--surface);
+        color: var(--primary);
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+      }
+
+      /* Calc pill */
+      .calc-box {
+        background: var(--primary-soft);
+        border: 1px dashed #69b297;
+        border-radius: var(--radius-sm);
+        padding: 10px 12px;
+        margin: 8px 0;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        align-items: center;
+        justify-content: space-between;
+        font-weight: 600;
+        color: var(--primary-dark);
+      }
+
+      /* Login Card */
+      .login-wrap {
+        max-width: 390px;
+        margin: 48px auto;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 16px;
+        padding: 24px 20px;
+        box-shadow: var(--shadow-lg);
+      }
+      .login-icon {
+        width: 52px;
+        height: 52px;
+        border-radius: 14px;
+        background: var(--primary);
+        color: #fff;
+        display: grid;
+        place-items: center;
+        margin: 0 auto 12px;
+        font-size: 24px;
+      }
+      .login-wrap h1 {
+        text-align: center;
+        font-size: 24px;
+        margin-bottom: 4px;
+      }
+      .login-sub {
+        text-align: center;
+        color: var(--muted);
+        font-size: 14px;
+        margin-bottom: 16px;
+      }
+      .pw-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .pw-wrap input {
+        width: 100%;
+        padding-right: 52px;
+      }
+      .pw-toggle {
+        position: absolute;
+        right: 4px;
+        min-height: 36px;
+        min-width: 40px;
+        padding: 4px 8px;
+        border: none;
+        background: transparent;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .pw-toggle:hover {
+        background: var(--surface-alt);
+      }
+
+      /* Modal / Sheet */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(12, 28, 22, 0.54);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 14px;
+        z-index: 1000;
+        backdrop-filter: blur(2px);
+      }
+      .modal {
+        background: var(--surface);
+        border-radius: 16px;
+        width: 100%;
+        max-width: 580px;
+        max-height: 90vh;
+        overflow-y: auto;
+        padding: 16px;
+        box-shadow: var(--shadow-lg);
+        animation: pop 0.16s ease-out;
+      }
+      @keyframes pop {
+        from {
+          opacity: 0;
+          transform: translateY(8px) scale(0.98);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .modal-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 10px;
+        border-bottom: 1px solid var(--line);
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+      }
+
+      /* Tables for Daily Bill */
+      .bill-table-wrap {
+        overflow-x: auto;
+        margin: 8px 0;
+      }
+      table.bill {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+      }
+      table.bill th,
+      table.bill td {
+        padding: 7px 8px;
+        border-bottom: 1px solid #e3ece8;
+        text-align: left;
+        vertical-align: top;
+      }
+      table.bill th {
+        background: var(--surface-alt);
+        color: var(--ink);
+        font-weight: 700;
+        font-size: 13px;
+      }
+      table.bill td.num,
+      table.bill th.num {
+        text-align: right;
+        white-space: nowrap;
+      }
+      .bill-card {
+        border: 1px solid var(--line);
+        border-radius: var(--radius-sm);
+        padding: 10px;
+        margin: 8px 0;
+        background: #fcfefe;
+      }
+      .bill-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-bottom: 1px dashed var(--line);
+        padding-bottom: 6px;
+        margin-bottom: 6px;
+        font-size: 14px;
+      }
+      .bill-line {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 14px;
+        padding: 2px 0;
+      }
+      .bill-foot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        border-top: 1px solid var(--line);
+        margin-top: 6px;
+        padding-top: 6px;
+        font-weight: 700;
+      }
+
+      /* Sticker Preview */
+      #sticker {
+        margin: 10px 0;
+      }
+      #sticker canvas {
+        display: block;
+        margin: 8px auto;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        background: #fff;
+        max-width: 100%;
+        height: auto;
+        box-shadow: var(--shadow);
+      }
+
+      /* Empty State */
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 20px 12px;
+        background: var(--surface);
+        border: 1px dashed var(--line);
+        border-radius: var(--radius);
+        margin: 8px 0;
+        font-size: 14px;
+      }
+
+      /* Stock Preview */
+      .preview-pill {
+        background: var(--surface-alt);
+        border-radius: 8px;
+        padding: 8px 10px;
+        font-size: 14px;
+        font-weight: 600;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 12px;
+        justify-content: space-between;
+        align-items: center;
+        margin: 8px 0;
+      }
+      .preview-pill.bad {
+        background: var(--danger-soft);
+        color: var(--danger);
+      }
+
+      /* Password reveal */
+      .mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        font-size: 14px;
+        letter-spacing: 0.03em;
+      }
+
+      /* Print Styles for Daily Bill */
+      @media print {
+        body {
+          background: #fff;
+          padding: 0;
+        }
+        main > *:not(#modalRoot) {
+          display: none !important;
+        }
+        .modal-backdrop {
+          position: static;
+          background: #fff;
+          padding: 0;
+          backdrop-filter: none;
+        }
+        .modal {
+          max-width: none;
+          max-height: none;
+          overflow: visible;
+          box-shadow: none;
+          padding: 0;
+          border-radius: 0;
+        }
+        .no-print {
+          display: none !important;
+        }
+        .kpi,
+        .bill-card {
+          box-shadow: none;
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="topbar"></div>
+      <nav id="nav" aria-label="প্রধান মেনু"></nav>
+      <div id="msg" role="status" aria-live="polite"></div>
+
+      <div id="scanner" class="scanner-box" hidden>
+        <div class="row">
+          <input
+            class="grow"
+            id="scan"
+            inputmode="text"
+            autocomplete="off"
+            placeholder="বারকোড স্ক্যান বা লিখে Enter"
+          />
+          <button id="camBtn" class="soft" type="button">ক্যামেরা</button>
+        </div>
+        <div id="camHost" class="cam-box"></div>
+      </div>
+
+      <div id="view"></div>
+      <div id="modalRoot"></div>
+    </main>
+
+    <script type="module">
+      import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js";
+      import {
+        getFirestore,
+        doc,
+        setDoc,
+        onSnapshot,
+      } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js";
+
+      const firebaseConfig = {
+        apiKey: "AIzaSyCa5JTtGRLgQN6hm7jgEjK4kneompNiT_Q",
+        authDomain: "dokaner-hishab-b735c.firebaseapp.com",
+        projectId: "dokaner-hishab-b735c",
+        storageBucket: "dokaner-hishab-b735c.firebasestorage.app",
+        messagingSenderId: "954623445954",
+        appId: "1:954623445954:web:8724fe95207b89648b645b",
+        measurementId: "G-TGYDCNY5WP",
+      };
+
+      const app = initializeApp(firebaseConfig);
+      const fdb = getFirestore(app);
+      const shopRef = doc(fdb, "shops", "main-shop");
+
+      window.cloudDB = {
+        listen(onData) {
+          return onSnapshot(
+            shopRef,
+            (snap) => {
+              if (snap.exists()) onData(snap.data());
+            },
+            (err) => console.error("Firestore listen error:", err),
+          );
+        },
+        async save(data) {
+          // Only sync shared shop data (keep each device's login/cart local)
+          const shared = {
+            products: data.products,
+            sales: data.sales,
+            days: data.days,
+            adminName: data.adminName,
+            adminPin: data.adminPin,
+            users: data.users,
+            stockLogs: data.stockLogs,
+            updatedAt: Date.now(),
+          };
+          await setDoc(shopRef, shared, { merge: true });
+        },
+      };
+    </script>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const KEY = "dokan-v2";
+
+        // Official SAMA Saudi Riyal symbol (vector paths, viewBox 0 0 1124.14 1256.39)
+        const SAR_D1 =
+          "M699.62,1113.02h0c-20.06,44.48-33.32,92.75-38.4,143.37l424.51-90.24c20.06-44.47,33.31-92.75,38.4-143.37l-424.51,90.24Z";
+        const SAR_D2 =
+          "M1085.73,895.8c20.06-44.47,33.32-92.75,38.4-143.37l-330.68,70.33v-135.2l292.27-62.11c20.06-44.47,33.32-92.75,38.4-143.37l-330.68,70.27V66.13c-50.67,28.45-95.67,66.32-132.25,110.99v403.35l-132.25,28.11V0c-50.67,28.44-95.67,66.32-132.25,110.99v525.69l-295.91,62.88c-20.06,44.47-33.33,92.75-38.42,143.37l334.33-71.05v170.26l-358.3,76.14c-20.06,44.47-33.32,92.75-38.4,143.37l375.04-79.7c30.53-6.35,56.77-24.4,73.83-49.24l68.78-101.97v-.02c7.14-10.55,11.3-23.27,11.3-36.97v-149.98l132.25-28.11v270.4l424.53-90.28Z";
+        const SAR_SVG = `<svg class="sar-icon" viewBox="0 0 1124.14 1256.39" aria-hidden="true" focusable="false"><path fill="currentColor" d="${SAR_D1}"/><path fill="currentColor" d="${SAR_D2}"/></svg>`;
+        const SEARCH_SVG = `<svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
+
+        const mkP = (
+          code,
+          name,
+          buy,
+          sell,
+          stock,
+          box = "",
+          per = 0,
+          createdAt = Date.now(),
+          addMode = "piece",
+        ) => ({
+          code: String(code),
+          name,
+          buy: +buy,
+          sell: +sell,
+          stock: Math.trunc(+stock),
+          box: String(box || ""),
+          per: Math.trunc(+per || 0),
+          createdAt: createdAt || Date.now(),
+          addMode,
+        });
+
+        function defaultDB() {
+          const base = Date.now() - 4 * 86400000;
+          return {
+            products: [
+              mkP(
+                "1001",
+                "পানি ৫০০ মিলি",
+                0.5,
+                1,
+                48,
+                "9001",
+                24,
+                base + 1000,
+                "carton",
+              ),
+              mkP(
+                "1002",
+                "চকলেট",
+                1.5,
+                2.5,
+                30,
+                "",
+                0,
+                base + 86400000,
+                "piece",
+              ),
+              mkP(
+                "1003",
+                "শ্যাম্পু",
+                9,
+                13,
+                12,
+                "",
+                0,
+                base + 2 * 86400000,
+                "piece",
+              ),
+              mkP(
+                "1004",
+                "চিনাবাদাম ১০০ গ্রাম",
+                2,
+                3.5,
+                20,
+                "",
+                0,
+                base + 3 * 86400000,
+                "piece",
+              ),
+            ],
+            sales: [],
+            days: [],
+            cart: [],
+            disc: 0,
+            user: null,
+            adminName: "অ্যাডমিন",
+            adminPin: "1234",
+            users: [],
+            stockLogs: [],
+          };
+        }
+
+        let db = defaultDB();
+        let canSave = true;
+
+        try {
+          const raw = localStorage.getItem(KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            db = migrateDB(parsed);
+          }
+        } catch (e) {
+          canSave = false;
+        }
+
+        function migrateDB(d) {
+          const base = Date.now() - 100000;
+          const out = Object.assign(defaultDB(), d || {});
+          out.products = Array.isArray(d?.products)
+            ? d.products.map((p, idx) => ({
+                code: String(p.code ?? ""),
+                name: String(p.name ?? ""),
+                buy: +p.buy || 0,
+                sell: +p.sell || 0,
+                stock: Math.trunc(+p.stock || 0),
+                box: String(p.box ?? ""),
+                per: Math.trunc(+p.per || 0),
+                createdAt: Number(p.createdAt) || base + idx * 1000,
+                addMode: p.addMode || (p.per > 0 && p.box ? "carton" : "piece"),
+              }))
+            : defaultDB().products;
+          out.sales = Array.isArray(d?.sales) ? d.sales : [];
+          out.days = Array.isArray(d?.days) ? d.days : [];
+          out.cart = Array.isArray(d?.cart) ? d.cart : [];
+          out.disc = Math.max(0, +d?.disc || 0);
+          out.adminName = String(d?.adminName || "অ্যাডমিন");
+          out.adminPin = String(d?.adminPin || "1234");
+          out.users = Array.isArray(d?.users)
+            ? d.users.map((u, idx) => ({
+                id: u.id || "u-" + Date.now() + "-" + idx,
+                name: String(u.name || ""),
+                pass: String(u.pass || ""),
+                createdAt: Number(u.createdAt) || Date.now(),
+              }))
+            : [];
+          out.stockLogs = Array.isArray(d?.stockLogs) ? d.stockLogs : [];
+          if (out.user && typeof out.user !== "object") out.user = null;
+          return out;
+        }
+
+        // UI Transient State
+        let tab = "sell";
+        let cam = null;
+        let camTarget = null; // 'main' | 'item-code' | 'item-box'
+        let lastScan = ["", 0];
+        let audioCtx = null;
+
+        // Search & Sort states
+        let sellQuery = "";
+        let stockQuery = "";
+        let stockSort = "date-desc";
+        let itemQuery = "";
+        let itemSort = "date-desc";
+
+        // Workflow states
+        let stockTarget = null; // { code, unit: 'piece'|'carton', add: '', minus: '' }
+        let oosTarget = null; // { code, addQty: 1 }
+        let selectedDayId = null; // open day bill modal
+        let itemFormMode = "piece"; // 'piece' | 'carton'
+        let editingCode = null; // original product code while editing
+        let itemDraft = {
+          code: "",
+          name: "",
+          buy: "",
+          sell: "",
+          stock: "0",
+          box: "",
+          per: "",
+          boxbuy: "",
+          cartons: "1",
+        };
+        let revealedStaff = {}; // { [staffId]: true }
+        let loginPwShow = false;
+        let lastStickerCode = null;
+        let msgTimer = null;
+
+        // Helpers
+        const $ = (id) => document.getElementById(id);
+        const esc = (s) =>
+          String(s ?? "").replace(
+            /[&<>"']/g,
+            (c) =>
+              ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#39;",
+              })[c],
+          );
+        const en = (s) =>
+          String(s ?? "")
+            .trim()
+            .replace(/[০-৯]/g, (d) => "০১২৩৪৫৬৭৮৯".indexOf(d));
+        const r = (n) => Math.round((+n || 0) * 100) / 100;
+        const fmtNum = (n) => {
+          const v = r(n);
+          if (Number.isInteger(v)) return String(v);
+          return v.toFixed(2).replace(/0$/, "");
+        };
+        const fmtStickerNum = (n) => {
+          const v = r(n);
+          return Number.isInteger(v) ? String(v) : v.toFixed(2);
+        };
+        const tk = (n) =>
+          `<span class="price" aria-label="${esc(fmtNum(n))} রিয়াল">${SAR_SVG}${esc(fmtNum(n))}</span>`;
+        const bn = (n) =>
+          (Number(n) || 0).toLocaleString("bn-BD", {
+            maximumFractionDigits: 2,
+          });
+        const fmtDate = (ts) => {
+          if (!ts) return "";
+          try {
+            return new Date(ts).toLocaleDateString("bn-BD", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            });
+          } catch (e) {
+            return "";
+          }
+        };
+        const fmtDateTime = (ts) => {
+          if (!ts) return "";
+          try {
+            return new Date(ts).toLocaleString("bn-BD", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          } catch (e) {
+            return new Date(ts).toLocaleString();
+          }
+        };
+        const fmtTime = (ts) => {
+          if (!ts) return "";
+          try {
+            return new Date(ts).toLocaleTimeString("bn-BD", {
+              hour: "2-digit",
+              minute: "2-digit",
+            });
+          } catch (e) {
+            return "";
+          }
+        };
+        const find = (c) => db.products.find((p) => p.code === c);
+        const findAny = (c) =>
+          db.products.find((p) => p.code === c) ||
+          db.products.find((p) => p.box && p.box === c);
+        const btn = (t, js, c = "", extra = "") =>
+          `<button type="button" class="${c}" onclick="${js}" ${extra}>${t}</button>`;
+        const card = (a, b = "", cls = "") =>
+          `<div class="item ${cls}"><div class="item-info">${a}</div><div class="item-actions">${b}</div></div>`;
+        const sumCart = () => db.cart.reduce((a, c) => a + c.sell * c.qty, 0);
+        const totals = (list) =>
+          list.reduce(
+            (a, s) => {
+              const gross = (s.items || []).reduce(
+                (x, c) => x + c.sell * c.qty,
+                0,
+              );
+              const cost = (s.items || []).reduce(
+                (x, c) => x + c.buy * c.qty,
+                0,
+              );
+              const disc = +s.disc || 0;
+              const qty = (s.items || []).reduce(
+                (x, c) => x + (+c.qty || 0),
+                0,
+              );
+              a.gross += gross;
+              a.cost += cost;
+              a.disc += disc;
+              a.sale += gross - disc;
+              a.profit += gross - disc - cost;
+              a.qty += qty;
+              return a;
+            },
+            { gross: 0, cost: 0, disc: 0, sale: 0, profit: 0, qty: 0 },
+          );
+
+        function save(syncCloud = true) {
+          if (canSave) {
+            try {
+              localStorage.setItem(KEY, JSON.stringify(db));
+            } catch (e) {
+              canSave = false;
+            }
+          }
+          if (syncCloud && window.cloudDB) {
+            window.cloudDB
+              .save(db)
+              .catch((err) => console.error("Cloud save failed:", err));
+          }
+          if (!canSave) say("এই ডিভাইসে ডেটা সেভ হচ্ছে না", "bad");
+        }
+
+        function say(t, level = "") {
+          const el = $("msg");
+          if (!el) return;
+          if (msgTimer) {
+            clearTimeout(msgTimer);
+            msgTimer = null;
+          }
+          if (!t) {
+            el.textContent = "";
+            el.className = "";
+            return;
+          }
+          el.textContent = t;
+          el.className =
+            "show" +
+            (level === 1 || level === "bad"
+              ? " bad"
+              : level === "warn"
+                ? " warn"
+                : "");
+        }
+
+        // Reliable Web Audio Beep (unlocked on first interaction)
+        function unlockAudio() {
+          try {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            if (!audioCtx) audioCtx = new AC();
+            if (audioCtx.state === "suspended")
+              audioCtx.resume().catch(() => {});
+            return audioCtx;
+          } catch (e) {
+            return null;
+          }
+        }
+        document.addEventListener("pointerdown", unlockAudio, {
+          passive: true,
+        });
+        document.addEventListener("keydown", unlockAudio, { passive: true });
+
+        function beep(kind = "ok") {
+          try {
+            const ctx = unlockAudio();
+            if (!ctx) return;
+            const now = ctx.currentTime;
+            const tone = (freq, start, dur, vol = 0.22, type = "sine") => {
+              const osc = ctx.createOscillator();
+              const gain = ctx.createGain();
+              osc.type = type;
+              osc.frequency.setValueAtTime(freq, start);
+              gain.gain.setValueAtTime(0.001, start);
+              gain.gain.exponentialRampToValueAtTime(vol, start + 0.008);
+              gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+              osc.connect(gain);
+              gain.connect(ctx.destination);
+              osc.start(start);
+              osc.stop(start + dur + 0.02);
+            };
+            if (kind === "ok") {
+              tone(1480, now, 0.095, 0.24, "square");
+            } else if (kind === "warn") {
+              tone(640, now, 0.09, 0.22, "sawtooth");
+              tone(480, now + 0.12, 0.12, 0.22, "sawtooth");
+            } else {
+              tone(290, now, 0.18, 0.22, "sawtooth");
+            }
+          } catch (e) {}
+        }
+
+        function logStock(p, delta, type, note = "") {
+          db.stockLogs.unshift({
+            at: Date.now(),
+            by: db.user ? db.user.name : "সিস্টেম",
+            role: db.user?.owner ? "admin" : "staff",
+            code: p.code,
+            name: p.name,
+            delta,
+            after: p.stock,
+            type,
+            note,
+          });
+          if (db.stockLogs.length > 200) db.stockLogs.length = 200;
+        }
+
+        function filterAndSortProducts(query, sortBy) {
+          const q = String(query || "")
+            .trim()
+            .toLowerCase();
+          const qEn = en(q).toLowerCase();
+          let list = db.products.filter((p) => {
+            if (!q) return true;
+            return (
+              p.name.toLowerCase().includes(q) ||
+              p.code.toLowerCase().includes(qEn) ||
+              (p.box && p.box.toLowerCase().includes(qEn))
+            );
+          });
+          list = [...list];
+          if (sortBy === "date-desc")
+            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+          else if (sortBy === "date-asc")
+            list.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+          else if (sortBy === "name-asc")
+            list.sort((a, b) => a.name.localeCompare(b.name, "bn"));
+          else if (sortBy === "stock-asc")
+            list.sort((a, b) => a.stock - b.stock);
+          else if (sortBy === "stock-desc")
+            list.sort((a, b) => b.stock - a.stock);
+          return list;
+        }
+
+        function sortOptionsHtml(current, includeStock = true) {
+          const opts = [
+            ["date-desc", "নতুন আগে (তারিখ)"],
+            ["date-asc", "পুরনো আগে (তারিখ)"],
+            ["name-asc", "নাম অনুযায়ী (A-Z)"],
+          ];
+          if (includeStock) {
+            opts.push(
+              ["stock-asc", "স্টক কম আগে"],
+              ["stock-desc", "স্টক বেশি আগে"],
+            );
+          }
+          return opts
+            .map(
+              ([v, label]) =>
+                `<option value="${v}" ${current === v ? "selected" : ""}>${label}</option>`,
+            )
+            .join("");
+        }
+
+        function syncItemDraft() {
+          if (!$("p_name")) return;
+          itemDraft.code = $("p_code")?.value ?? itemDraft.code;
+          itemDraft.name = $("p_name")?.value ?? itemDraft.name;
+          itemDraft.buy = $("p_buy")?.value ?? itemDraft.buy;
+          itemDraft.sell = $("p_sell")?.value ?? itemDraft.sell;
+          itemDraft.stock = $("p_stock")?.value ?? itemDraft.stock;
+          itemDraft.box = $("p_box")?.value ?? itemDraft.box;
+          itemDraft.per = $("p_per")?.value ?? itemDraft.per;
+          itemDraft.boxbuy = $("p_boxbuy")?.value ?? itemDraft.boxbuy;
+          itemDraft.cartons = $("p_cartons")?.value ?? itemDraft.cartons;
+        }
+
+        function resetItemForm(keepSticker = false) {
+          editingCode = null;
+          itemFormMode = "piece";
+          itemDraft = {
+            code: "",
+            name: "",
+            buy: "",
+            sell: "",
+            stock: "0",
+            box: "",
+            per: "",
+            boxbuy: "",
+            cartons: "1",
+          };
+          if (!keepSticker) lastStickerCode = null;
+        }
+
+        function armed(b) {
+          if (b.dataset.ok) return true;
+          b.dataset.ok = "1";
+          b.dataset.prev = b.textContent;
+          b.textContent = "নিশ্চিত?";
+          b.classList.add("armed");
+          setTimeout(() => {
+            if (b.isConnected && b.dataset.ok) {
+              delete b.dataset.ok;
+              b.textContent = b.dataset.prev || "মুছুন";
+              b.classList.remove("armed");
+            }
+          }, 3500);
+          return false;
+        }
+
+        // Navigation
+        function go(t) {
+          stopCam();
+          if (t === "items" && !db.user?.owner) t = "sell";
+          if ((t === "report" || t === "users") && !db.user?.owner) t = "sell";
+          tab = t;
+          selectedDayId = null;
+          oosTarget = null;
+          say("");
+          draw();
+        }
+
+        function draw() {
+          const u = db.user;
+          const topbar = $("topbar");
+          const nav = $("nav");
+          const v = $("view");
+          const scanner = $("scanner");
+
+          if (!u) {
+            topbar.innerHTML = "";
+            nav.innerHTML = "";
+            scanner.hidden = true;
+            $("modalRoot").innerHTML = "";
+            const demoHint =
+              db.adminPin === "1234"
+                ? `<p class="muted" style="text-align:center;margin:10px 0 0">ডেমো অ্যাডমিন পিন: <b class="mono">1234</b></p>`
+                : "";
+            v.innerHTML = `
+      <div class="login-wrap">
+        <div class="login-icon" aria-hidden="true">🏪</div>
+        <h1>দোকানের হিসাব</h1>
+        <p class="login-sub">শুধু আপনার পাসওয়ার্ড / পিন দিয়ে প্রবেশ করুন</p>
+        <form onsubmit="app.login();return false;">
+          <label>পাসওয়ার্ড / পিন
+            <div class="pw-wrap">
+              <input id="loginPin" type="${loginPwShow ? "text" : "password"}" autocomplete="current-password" placeholder="আপনার পিন বা পাসওয়ার্ড লিখুন" autofocus>
+              <button type="button" class="pw-toggle" onclick="app.toggleLoginPw()" aria-label="পাসওয়ার্ড দেখুন">${loginPwShow ? "লুকান" : "দেখুন"}</button>
+            </div>
+          </label>
+          <button type="submit" class="go wide" style="margin-top:10px">প্রবেশ করুন</button>
+        </form>
+        ${demoHint}
+      </div>
+    `;
+            return;
+          }
+
+          // Ensure staff stays inside allowed tabs
+          if (!u.owner && !["sell", "stock"].includes(tab)) tab = "sell";
+
+          topbar.innerHTML = `
+    <div class="topbar">
+      <div class="brand">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span class="brand-title">দোকানের হিসাব</span>
+      </div>
+      <div class="user-chip">
+        <span class="badge ${u.owner ? "" : "staff"}">${esc(u.name)} · ${u.owner ? "অ্যাডমিন" : "স্টাফ"}</span>
+        ${btn("বের হন", "app.logout()", "sm")}
+      </div>
+    </div>
+  `;
+
+          const tabs = u.owner
+            ? [
+                ["sell", "বিক্রি"],
+                ["stock", "স্টক"],
+                ["items", "পণ্য"],
+                ["report", "হিসাব"],
+                ["users", "ব্যবহারকারী"],
+              ]
+            : [
+                ["sell", "বিক্রি"],
+                ["stock", "স্টক"],
+              ];
+
+          nav.innerHTML = tabs
+            .map(([k, n]) => btn(n, `app.go('${k}')`, tab === k ? "go" : ""))
+            .join("");
+          scanner.hidden = !(tab === "sell" || tab === "stock");
+
+          if (tab === "sell") renderSell(v);
+          else if (tab === "stock") renderStock(v);
+          else if (tab === "items") renderItems(v);
+          else if (tab === "report") renderReport(v);
+          else if (tab === "users") renderUsers(v);
+
+          renderModal();
+          paintSellTotals();
+        }
+
+        // ---------- SELL TAB ----------
+        function renderSell(v) {
+          const searchHtml = `
+    <div class="toolbar">
+      <div class="search-wrap">
+        ${SEARCH_SVG}
+        <input type="search" id="sellSearch" value="${esc(sellQuery)}" placeholder="নাম বা বারকোড দিয়ে পণ্য খুঁজুন (যেমন: dark)" oninput="app.onSellSearch(this.value)">
+      </div>
+      ${sellQuery ? btn("মুছুন", `app.onSellSearch('')`, "sm") : ""}
+    </div>
+    <div id="sellResults">${buildSellResultsHtml()}</div>
+  `;
+
+          const cartHtml = db.cart.length
+            ? db.cart
+                .map((c, i) => {
+                  const p = find(c.code);
+                  const lowNote = p ? `স্টক: ${bn(p.stock)}` : "";
+                  return card(
+                    `<div class="item-title">${esc(c.name)}</div>
+           <div class="item-meta">
+             <span>${tk(c.sell)} × ${bn(c.qty)} = <b>${tk(c.sell * c.qty)}</b></span>
+             ${lowNote ? `<span class="badge ${p && c.qty >= p.stock ? "warn" : ""}">${lowNote}</span>` : ""}
+           </div>`,
+                    `${btn("−", `app.qty(${i},-1)`, "icon-btn sm")}
+           <b style="min-width:22px;text-align:center">${bn(c.qty)}</b>
+           ${btn("+", `app.qty(${i},1)`, "icon-btn sm")}
+           ${btn("বাদ", `app.removeCart(${i})`, "del sm")}`,
+                  );
+                })
+                .join("")
+            : `<div class="empty">বারকোড স্ক্যান করুন অথবা উপরে নাম/বারকোড লিখে পণ্য খুঁজুন</div>`;
+
+          v.innerHTML =
+            searchHtml +
+            cartHtml +
+            `<div class="panel" style="margin-top:10px">
+         <label><span class="label-text">ছাড় (${SAR_SVG})</span>
+           <input id="discInput" type="number" min="0" step="any" value="${db.disc || ""}" placeholder="0" oninput="app.setDisc(this.value)">
+         </label>
+         <div class="total" id="total"></div>
+         ${btn("বিক্রি সম্পন্ন করুন", "app.sellNow()", "go wide")}
+       </div>`;
+        }
+
+        function buildSellResultsHtml() {
+          if (!sellQuery.trim()) return "";
+          const hits = filterAndSortProducts(sellQuery, "date-desc").slice(
+            0,
+            20,
+          );
+          if (!hits.length) {
+            return `<div class="search-results"><div class="muted" style="padding:8px 10px">"${esc(sellQuery)}" নামে বা বারকোডে কোনো পণ্য পাওয়া যায়নি</div></div>`;
+          }
+          return (
+            `<div class="search-results">` +
+            hits
+              .map((p) => {
+                const out = p.stock <= 0;
+                return `<div class="search-hit" data-code="${esc(p.code)}" onclick="app.pickFromSearch(this.dataset.code)">
+      <div style="min-width:0">
+        <div style="font-weight:700">${esc(p.name)}</div>
+        <div class="muted">বারকোড: ${esc(p.code)} · ${tk(p.sell)}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <span class="badge ${out ? "danger" : ""}">${out ? "স্টক নেই (0)" : `স্টক: ${bn(p.stock)}`}</span>
+      </div>
+    </div>`;
+              })
+              .join("") +
+            `</div>`
+          );
+        }
+
+        function paintSellTotals() {
+          const el = $("total");
+          if (!el) return;
+          const sub = sumCart();
+          const net = Math.max(0, sub - db.disc);
+          el.innerHTML = `<span>দিতে হবে</span><span>${tk(net)}</span>`;
+        }
+
+        // ---------- STOCK TAB ----------
+        function renderStock(v) {
+          const u = db.user;
+          let editorHtml = "";
+          if (stockTarget) {
+            const p = find(stockTarget.code);
+            if (p) {
+              const hasCarton = p.per > 0;
+              const isCarton = hasCarton && stockTarget.unit === "carton";
+              const mult = isCarton ? p.per : 1;
+              const addLabel = isCarton
+                ? "কয়টি কার্টন যোগ (+)"
+                : "কয়টি পিস যোগ (+)";
+              const minusLabel = isCarton
+                ? "কয়টি কার্টন বাদ (−)"
+                : "কয়টি পিস বাদ (−)";
+              editorHtml = `
+        <div class="panel highlight">
+          <div class="row" style="justify-content:space-between;align-items:flex-start">
+            <div>
+              <div class="item-title">${esc(p.name)}</div>
+              <div class="item-meta">
+                <span>বারকোড: ${esc(p.code)}</span>
+                <span>বর্তমান স্টক: <b>${bn(p.stock)} পিস</b></span>
+                ${hasCarton ? `<span>১ কার্টন = ${bn(p.per)} পিস</span>` : ""}
+              </div>
+            </div>
+            ${btn("বন্ধ", "app.closeStockEditor()", "sm")}
+          </div>
+          ${
+            hasCarton
+              ? `
+            <div class="segmented" style="margin-top:10px">
+              <button type="button" class="${!isCarton ? "active" : ""}" onclick="app.setStockUnit('piece')">পিস হিসেবে</button>
+              <button type="button" class="${isCarton ? "active" : ""}" onclick="app.setStockUnit('carton')">কার্টন হিসেবে (×${bn(p.per)})</button>
+            </div>`
+              : ""
+          }
+          <div class="grid-2" style="margin-top:8px">
+            <label>${addLabel}
+              <input id="stkAdd" type="number" min="0" step="1" value="${esc(stockTarget.add)}" placeholder="0" oninput="app.updateStockPreview()">
+            </label>
+            ${
+              u.owner
+                ? `
+            <label>${minusLabel}
+              <input id="stkMinus" type="number" min="0" step="1" value="${esc(stockTarget.minus)}" placeholder="0" oninput="app.updateStockPreview()">
+            </label>`
+                : `
+            <div class="muted" style="align-self:end;padding-bottom:14px">
+              স্টক কমানো শুধু অ্যাডমিনের অনুমতি
+            </div>`
+            }
+          </div>
+          <div id="stkPreview" class="preview-pill"></div>
+          <div class="row" style="margin-top:8px">
+            ${btn("স্টক আপডেট করুন", "app.applyStockUpdate()", "go wide")}
+          </div>
+        </div>
+      `;
+            } else {
+              stockTarget = null;
+            }
+          } else {
+            editorHtml = `<div class="panel muted" style="text-align:center">
+      বারকোড স্ক্যান করুন অথবা নিচের যেকোনো পণ্যের পাশে <b>আপডেট</b> চাপুন — এরপর যোগ/বাদ দিয়ে বাটনে ক্লিক করে স্টক আপডেট করুন।
+    </div>`;
+          }
+
+          const list = filterAndSortProducts(stockQuery, stockSort);
+          const toolbar = `
+    <div class="toolbar">
+      <div class="search-wrap">
+        ${SEARCH_SVG}
+        <input type="search" id="stockSearch" value="${esc(stockQuery)}" placeholder="নাম বা বারকোড খুঁজুন..." oninput="app.onStockSearch(this.value)">
+      </div>
+      <select id="stockSort" onchange="app.onStockSort(this.value)" aria-label="সাজান">
+        ${sortOptionsHtml(stockSort, true)}
+      </select>
+    </div>
+  `;
+
+          const listHtml = list.length
+            ? list
+                .map((p) =>
+                  card(
+                    `<div class="item-title">${esc(p.name)}</div>
+         <div class="item-meta">
+           <span>বারকোড: ${esc(p.code)}</span>
+           ${p.box ? `<span>কার্টন: ${esc(p.box)} (${bn(p.per)} পিস)</span>` : ""}
+           <span>${tk(p.sell)}</span>
+           <span>যোগ: ${fmtDate(p.createdAt)}</span>
+         </div>`,
+                    `<span class="badge ${p.stock <= 0 ? "danger" : p.stock <= 5 ? "warn" : ""}">${bn(p.stock)} পিস</span>
+         ${btn(u.owner ? "আপডেট" : "যোগ করুন", `app.openStockEditor(this.dataset.code)`, "soft sm", `data-code="${esc(p.code)}"`)}`,
+                  ),
+                )
+                .join("")
+            : `<div class="empty">কোনো পণ্য পাওয়া যায়নি</div>`;
+
+          v.innerHTML = editorHtml + toolbar + listHtml;
+          if (stockTarget) updateStockPreview();
+        }
+
+        function updateStockPreview() {
+          const el = $("stkPreview");
+          if (!el || !stockTarget) return;
+          const p = find(stockTarget.code);
+          if (!p) return;
+          const addRaw = Math.max(
+            0,
+            Math.trunc(+en($("stkAdd")?.value || 0) || 0),
+          );
+          const minusRaw = db.user?.owner
+            ? Math.max(0, Math.trunc(+en($("stkMinus")?.value || 0) || 0))
+            : 0;
+          stockTarget.add = $("stkAdd")?.value ?? "";
+          stockTarget.minus = $("stkMinus")?.value ?? "";
+          const mult = p.per > 0 && stockTarget.unit === "carton" ? p.per : 1;
+          const delta = (addRaw - minusRaw) * mult;
+          const next = p.stock + delta;
+          const sign = delta > 0 ? "+" : "";
+          el.className = "preview-pill" + (next < 0 ? " bad" : "");
+          el.innerHTML = `<span>বর্তমান: <b>${bn(p.stock)}</b> পিস</span>
+    <span>পরিবর্তন: <b>${sign}${bn(delta)}</b> পিস</span>
+    <span>নতুন স্টক: <b>${bn(next)}</b> পিস${next < 0 ? " (স্টক মাইনাস হতে পারবে না!)" : ""}</span>`;
+        }
+
+        // ---------- PRODUCTS (ITEMS) TAB ----------
+        function renderItems(v) {
+          const isCarton = itemFormMode === "carton";
+          const formHtml = `
+    <div class="panel">
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:6px">
+        <h2 style="margin:0">${editingCode ? "পণ্য এডিট করুন" : "নতুন পণ্য যোগ করুন"}</h2>
+        ${editingCode ? btn("বাতিল", "app.cancelEdit()", "sm") : ""}
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="যোগ করার ধরন">
+        <button type="button" class="${!isCarton ? "active" : ""}" onclick="app.setItemMode('piece')">পিস হিসেবে</button>
+        <button type="button" class="${isCarton ? "active" : ""}" onclick="app.setItemMode('carton')">কার্টন হিসেবে</button>
+      </div>
+
+      <label><span class="label-text">বারকোড ${isCarton ? "(পিসের)" : ""} <span class="hint">স্ক্যান করুন বা খালি রাখলে অটো তৈরি হবে</span></span>
+        <div class="row">
+          <input class="grow" id="p_code" value="${esc(itemDraft.code)}" placeholder="বারকোড স্ক্যান করুন বা খালি রাখুন" onkeydown="app.onItemCodeKey(event,'code')">
+          ${btn("স্ক্যান", `app.startCam('item-code')`, "soft sm")}
+          ${btn("তৈরি", "app.genBarcode()", "sm")}
+        </div>
+        <div id="itemCamCode" class="cam-box"></div>
+      </label>
+
+      <label>পণ্যের নাম
+        <input id="p_name" value="${esc(itemDraft.name)}" placeholder="যেমন: Dark Chocolate 100g">
+      </label>
+
+      ${
+        isCarton
+          ? `
+        <label>কার্টনের বারকোড (থাকলে)
+          <div class="row">
+            <input class="grow" id="p_box" value="${esc(itemDraft.box)}" placeholder="কার্টনের বারকোড স্ক্যান বা লিখুন" onkeydown="app.onItemCodeKey(event,'box')">
+            ${btn("স্ক্যান", `app.startCam('item-box')`, "soft sm")}
+          </div>
+          <div id="itemCamBox" class="cam-box"></div>
+        </label>
+
+        <div class="grid-2">
+          <label>কার্টন সংখ্যা
+            <input id="p_cartons" type="number" min="0" step="1" value="${esc(itemDraft.cartons)}" placeholder="যেমন: 2" oninput="app.updateCartonCalc()">
+          </label>
+          <label>প্রতি কার্টনে কয় পিস
+            <input id="p_per" type="number" min="1" step="1" value="${esc(itemDraft.per)}" placeholder="যেমন: 24" oninput="app.updateCartonCalc()">
+          </label>
+        </div>
+
+        <div id="cartonCalc" class="calc-box"></div>
+
+        <div class="grid-2 stack-sm">
+          <label><span class="label-text">কার্টনের কেনা দাম (${SAR_SVG})</span><span class="hint">দিলে পিসের কেনা দাম অটো হিসাব হবে</span>
+            <input id="p_boxbuy" type="number" min="0" step="any" value="${esc(itemDraft.boxbuy)}" placeholder="0" oninput="app.updateCartonCalc()">
+          </label>
+          <label><span class="label-text">প্রতি পিস কেনা দাম (${SAR_SVG})</span><span class="hint">কার্টনের দাম না দিলে এটি দিন</span>
+            <input id="p_buy" type="number" min="0" step="any" value="${esc(itemDraft.buy)}" placeholder="0" oninput="app.updateCartonCalc()">
+          </label>
+        </div>
+
+        <label><span class="label-text">প্রতি পিস বিক্রয় দাম (${SAR_SVG})</span>
+          <input id="p_sell" type="number" min="0" step="any" value="${esc(itemDraft.sell)}" placeholder="0">
+        </label>
+      `
+          : `
+        <div class="grid-2 stack-sm">
+          <label><span class="label-text">প্রতি পিস কেনা দাম (${SAR_SVG})</span>
+            <input id="p_buy" type="number" min="0" step="any" value="${esc(itemDraft.buy)}" placeholder="0">
+          </label>
+          <label><span class="label-text">প্রতি পিস বিক্রয় দাম (${SAR_SVG})</span>
+            <input id="p_sell" type="number" min="0" step="any" value="${esc(itemDraft.sell)}" placeholder="0">
+          </label>
+        </div>
+        <label>স্টক (পিস)
+          <input id="p_stock" type="number" min="0" step="1" value="${esc(itemDraft.stock)}" placeholder="0">
+        </label>
+      `
+      }
+
+      ${btn(editingCode ? "পরিবর্তন সেভ করুন" : "পণ্য সেভ করুন", "app.saveItem()", "go wide", 'style="margin-top:8px"')}
+    </div>
+    <div id="sticker"></div>
+  `;
+
+          const list = filterAndSortProducts(itemQuery, itemSort);
+          const toolbar = `
+    <h3>পণ্য তালিকা (${bn(list.length)} টি)</h3>
+    <div class="toolbar">
+      <div class="search-wrap">
+        ${SEARCH_SVG}
+        <input type="search" id="itemSearch" value="${esc(itemQuery)}" placeholder="নাম বা বারকোড খুঁজুন..." oninput="app.onItemSearch(this.value)">
+      </div>
+      <select id="itemSort" onchange="app.onItemSort(this.value)" aria-label="সাজান">
+        ${sortOptionsHtml(itemSort, true)}
+      </select>
+    </div>
+  `;
+
+          const listHtml = list.length
+            ? list
+                .map((p) =>
+                  card(
+                    `<div class="item-title">${esc(p.name)}</div>
+         <div class="item-meta">
+           <span>বারকোড: ${esc(p.code)}</span>
+           <span>বিক্রি: <b>${tk(p.sell)}</b></span>
+           <span>কেনা: ${tk(p.buy)}</span>
+           <span>স্টক: <b>${bn(p.stock)}</b> পিস</span>
+           ${p.per > 0 ? `<span>কার্টন: ${bn(p.per)} পিস</span>` : ""}
+           <span>যোগ: ${fmtDate(p.createdAt)}</span>
+         </div>`,
+                    `${btn("এডিট", `app.editItem(this.dataset.code)`, "sm", `data-code="${esc(p.code)}"`)}
+         ${btn("স্টিকার", `app.makeSticker(this.dataset.code)`, "soft sm", `data-code="${esc(p.code)}"`)}
+         ${btn("মুছুন", `app.removeItem(this.dataset.code,this)`, "del sm", `data-code="${esc(p.code)}"`)}`,
+                  ),
+                )
+                .join("")
+            : `<div class="empty">কোনো পণ্য পাওয়া যায়নি</div>`;
+
+          v.innerHTML = formHtml + toolbar + listHtml;
+          if (isCarton) updateCartonCalc();
+          if (lastStickerCode && find(lastStickerCode))
+            drawStickerCanvas(lastStickerCode);
+        }
+
+        function updateCartonCalc() {
+          const el = $("cartonCalc");
+          if (!el) return;
+          const cartons = Math.max(
+            0,
+            Math.trunc(+en($("p_cartons")?.value || 0) || 0),
+          );
+          const per = Math.max(0, Math.trunc(+en($("p_per")?.value || 0) || 0));
+          const boxbuy = Math.max(0, +en($("p_boxbuy")?.value || 0) || 0);
+          const totalPieces = cartons * per;
+          const unitBuy =
+            boxbuy > 0 && per > 0
+              ? r(boxbuy / per)
+              : Math.max(0, +en($("p_buy")?.value || 0) || 0);
+          el.innerHTML = `
+    <span>মোট স্টক (স্বয়ংক্রিয়): <b>${bn(totalPieces)} পিস</b> (${bn(cartons)} × ${bn(per)})</span>
+    <span>প্রতি পিস কেনা: <b>${tk(unitBuy)}</b></span>
+  `;
+        }
+
+        // ---------- REPORT TAB ----------
+        function renderReport(v) {
+          const open = db.sales.filter((s) => !s.closed);
+          const t = totals(open);
+
+          const kpis = `
+    <div class="kpi-grid">
+      <div class="kpi main-kpi">
+        <div class="kpi-label">মোট বিক্রি (নিট)</div>
+        <div class="kpi-val">${tk(t.sale)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">মোট লাভ</div>
+        <div class="kpi-val">${tk(t.profit)}</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-label">মোট ছাড়</div>
+        <div class="kpi-val">${tk(t.disc)}</div>
+      </div>
+    </div>
+  `;
+
+          const openList = open.length
+            ? [...open]
+                .reverse()
+                .map((s) => {
+                  const st = totals([s]);
+                  return card(
+                    `<div class="item-title">${esc(s.by)} <span class="muted">· ${fmtTime(s.at)}</span></div>
+           <div class="item-meta">
+             <span>${(s.items || []).map((c) => `${esc(c.name)} × ${bn(c.qty)}`).join(", ")}</span>
+           </div>`,
+                    `<div style="text-align:right">
+             <b>${tk(st.sale)}</b>
+             ${s.disc ? `<div class="muted">ছাড় ${tk(s.disc)}</div>` : ""}
+           </div>`,
+                  );
+                })
+                .join("")
+            : `<div class="empty">আজকের কোনো খোলা বিক্রি নেই</div>`;
+
+          const daysHtml = db.days.length
+            ? [...db.days]
+                .reverse()
+                .map((d) => {
+                  const id = d.id || String(d.at);
+                  const billsCount =
+                    d.billCount ?? (d.sales ? d.sales.length : null);
+                  return card(
+                    `<div class="item-title">${fmtDateTime(d.at)}</div>
+           <div class="item-meta">
+             ${billsCount !== null ? `<span>মোট বিল: ${bn(billsCount)} টি</span>` : ""}
+             ${d.totalQty ? `<span>পণ্য: ${bn(d.totalQty)} পিস</span>` : ""}
+             ${d.closedBy ? `<span>বন্ধ করেছেন: ${esc(d.closedBy)}</span>` : ""}
+           </div>`,
+                    `<div style="text-align:right">
+             <div>বিক্রি <b>${tk(d.sale)}</b></div>
+             <div class="muted">লাভ ${tk(d.profit)}${d.disc ? ` · ছাড় ${tk(d.disc)}` : ""}</div>
+             <span class="badge" style="margin-top:4px">বিল দেখুন ›</span>
+           </div>`,
+                    "clickable",
+                  ).replace(
+                    '<div class="item clickable">',
+                    `<div class="item clickable" data-day="${esc(id)}" onclick="app.openDay(this.dataset.day)">`,
+                  );
+                })
+                .join("")
+            : `<div class="empty">এখনো কোনো দিন শেষ করা হয়নি</div>`;
+
+          const recentLogs = db.stockLogs.slice(0, 12);
+          const logsHtml = recentLogs.length
+            ? recentLogs
+                .map((l) =>
+                  card(
+                    `<div class="item-title">${esc(l.name)} <span class="badge ${l.delta > 0 ? "" : "warn"}">${l.delta > 0 ? "+" : ""}${bn(l.delta)} পিস</span></div>
+         <div class="item-meta">
+           <span>${esc(l.by)} (${l.role === "admin" ? "অ্যাডমিন" : "স্টাফ"})</span>
+           <span>${l.type === "oos_sell" ? "স্টক শূন্যে বিক্রির সময় যোগ" : "স্টক আপডেট"}</span>
+           <span>${fmtDateTime(l.at)}</span>
+         </div>`,
+                    `<span class="muted">পরে: ${bn(l.after)} পিস</span>`,
+                  ),
+                )
+                .join("")
+            : `<div class="empty">কোনো স্টক পরিবর্তনের রেকর্ড নেই</div>`;
+
+          v.innerHTML =
+            kpis +
+            btn(
+              `দিন শেষ করুন ও বিল সেভ করুন (${bn(open.length)} টি বিল)`,
+              "app.closeDay(this)",
+              "go wide",
+            ) +
+            `<h3>আজকের বিক্রি</h3>` +
+            openList +
+            `<h3>আগের দিনগুলো (বিস্তারিত বিল দেখতে ক্লিক করুন)</h3>` +
+            daysHtml +
+            `<h3>সাম্প্রতিক স্টক আপডেট লগ</h3>` +
+            logsHtml;
+        }
+
+        // ---------- USERS TAB (ADMIN ONLY) ----------
+        function renderUsers(v) {
+          const addForm = `
+    <div class="panel">
+      <h2>নতুন স্টাফ যোগ করুন</h2>
+      <p class="muted" style="margin:0 0 8px">স্টাফকে লগইনের সময় নাম লিখতে হবে না — শুধু তার পাসওয়ার্ড / পিন দিলেই তার নামে প্রবেশ করবে।</p>
+      <form onsubmit="app.addStaff();return false;">
+        <div class="grid-2 stack-sm">
+          <label>স্টাফের নাম
+            <input id="u_name" placeholder="যেমন: রহিম">
+          </label>
+          <label>পাসওয়ার্ড / পিন (ইউনিক)
+            <input id="u_pass" placeholder="যেমন: 2233 বা rahim1">
+          </label>
+        </div>
+        <button type="submit" class="go wide">স্টাফ যোগ করুন</button>
+      </form>
+    </div>
+  `;
+
+          const staffList = db.users.length
+            ? db.users
+                .map((u) => {
+                  const show = !!revealedStaff[u.id];
+                  return card(
+                    `<div class="item-title">${esc(u.name)} <span class="badge staff">স্টাফ</span></div>
+           <div class="item-meta">
+             <span>পাসওয়ার্ড: <b class="mono">${show ? esc(u.pass) : "••••••"}</b></span>
+             <span>যোগ: ${fmtDate(u.createdAt)}</span>
+           </div>`,
+                    `${btn(show ? "লুকান" : "দেখুন", `app.toggleStaffPw('${esc(u.id)}')`, "sm")}
+           ${btn("মুছুন", `app.removeStaff('${esc(u.id)}',this)`, "del sm")}`,
+                  );
+                })
+                .join("")
+            : `<div class="empty">এখনো কোনো স্টাফ যোগ করা হয়নি</div>`;
+
+          const adminPanel = `
+    <div class="panel" style="margin-top:12px">
+      <h3>অ্যাডমিন সেটিংস</h3>
+      <form onsubmit="app.updateAdmin();return false;">
+        <div class="grid-2 stack-sm">
+          <label>অ্যাডমিনের নাম
+            <input id="a_name" value="${esc(db.adminName)}" placeholder="অ্যাডমিন">
+          </label>
+          <label>নতুন অ্যাডমিন পিন <span class="hint">পরিবর্তন করতে চাইলে লিখুন</span>
+            <input id="a_pin" type="password" placeholder="বর্তমান পিন অপরিবর্তিত রাখতে খালি রাখুন">
+          </label>
+        </div>
+        <button type="submit" class="soft wide">অ্যাডমিন তথ্য আপডেট করুন</button>
+      </form>
+    </div>
+  `;
+
+          v.innerHTML =
+            addForm +
+            `<h3>স্টাফ তালিকা (${bn(db.users.length)} জন)</h3>` +
+            staffList +
+            adminPanel;
+        }
+
+        // ---------- MODALS (Out-of-Stock Recovery & Daily Bill) ----------
+        function renderModal() {
+          const root = $("modalRoot");
+          if (oosTarget) {
+            const p = find(oosTarget.code);
+            if (!p) {
+              oosTarget = null;
+              root.innerHTML = "";
+              return;
+            }
+            const inCart = db.cart.find((c) => c.code === p.code)?.qty || 0;
+            const isAdmin = !!db.user?.owner;
+            root.innerHTML = `
+      <div class="modal-backdrop" onclick="if(event.target===this)app.cancelOOS()">
+        <div class="modal" role="dialog" aria-modal="true" aria-labelledby="oosTitle">
+          <div class="modal-head">
+            <div>
+              <h2 id="oosTitle" style="color:var(--warn)">স্টকে পর্যাপ্ত পণ্য নেই</h2>
+              <div class="muted">${esc(p.name)} · বারকোড: ${esc(p.code)}</div>
+            </div>
+            ${btn("✕", "app.cancelOOS()", "sm icon-btn")}
+          </div>
+          <div class="preview-pill">
+            <span>বর্তমান স্টক: <b>${bn(p.stock)}</b></span>
+            <span>কার্টে আছে: <b>${bn(inCart)}</b></span>
+            <span>দাম: <b>${tk(p.sell)}</b></span>
+          </div>
+          <p style="font-size:14px;margin:8px 0">
+            পণ্যটি দোকানে থাকলে স্টকে যোগ করে সরাসরি বিক্রি করতে পারেন।
+            ${!isAdmin ? '<br><span class="muted"><b>নোট:</b> স্টাফ শুধু স্টকে যোগ করতে পারবেন — স্টক কমানোর অনুমতি শুধু অ্যাডমিনের।</span>' : ""}
+          </p>
+          <label>কত পিস স্টকে যোগ করবেন? (সর্বনিম্ন 1)
+            <input id="oosAddQty" type="number" min="1" step="1" value="${esc(oosTarget.addQty || 1)}" autofocus>
+          </label>
+          <div class="row" style="margin-top:12px">
+            ${btn("বাতিল", "app.cancelOOS()", "grow")}
+            ${btn("স্টকে যোগ করে কার্টে নিন", "app.confirmOOS()", "go grow")}
+          </div>
+        </div>
+      </div>
+    `;
+            return;
+          }
+
+          if (selectedDayId) {
+            const d = db.days.find(
+              (x) => (x.id || String(x.at)) === selectedDayId,
+            );
+            if (!d) {
+              selectedDayId = null;
+              root.innerHTML = "";
+              return;
+            }
+            root.innerHTML = buildDayBillModal(d);
+            return;
+          }
+
+          root.innerHTML = "";
+        }
+
+        function buildDayBillModal(d) {
+          const sales = Array.isArray(d.sales) ? d.sales : null;
+          const gross =
+            d.gross !== undefined
+              ? d.gross
+              : sales
+                ? totals(sales).gross
+                : d.sale + (d.disc || 0);
+          const cost =
+            d.cost !== undefined
+              ? d.cost
+              : sales
+                ? totals(sales).cost
+                : d.sale - d.profit;
+
+          let bodyHtml = "";
+          if (!sales || !sales.length) {
+            bodyHtml = `<div class="empty">এই দিনের বিস্তারিত বিল সংরক্ষিত নেই (পুরনো হিসাব)। শুধু মোট বিক্রি ও লাভ দেখানো হচ্ছে।</div>`;
+          } else {
+            // 1. Product summary
+            const prodMap = {};
+            const staffMap = {};
+            sales.forEach((s) => {
+              const seller = s.by || "অজানা";
+              if (!staffMap[seller])
+                staffMap[seller] = { bills: 0, qty: 0, sale: 0, disc: 0 };
+              const st = totals([s]);
+              staffMap[seller].bills += 1;
+              staffMap[seller].qty += st.qty;
+              staffMap[seller].sale += st.sale;
+              staffMap[seller].disc += st.disc;
+
+              (s.items || []).forEach((c) => {
+                const key = c.code || c.name;
+                if (!prodMap[key])
+                  prodMap[key] = {
+                    name: c.name,
+                    qty: 0,
+                    revenue: 0,
+                    sell: c.sell,
+                    sellers: {},
+                  };
+                prodMap[key].qty += +c.qty || 0;
+                prodMap[key].revenue += (+c.sell || 0) * (+c.qty || 0);
+                prodMap[key].sellers[seller] =
+                  (prodMap[key].sellers[seller] || 0) + (+c.qty || 0);
+              });
+            });
+
+            const prodRows = Object.values(prodMap)
+              .sort((a, b) => b.qty - a.qty)
+              .map((pr) => {
+                const byText = Object.entries(pr.sellers)
+                  .map(([name, q]) => `${esc(name)} (${bn(q)})`)
+                  .join(", ");
+                return `<tr>
+        <td><b>${esc(pr.name)}</b><div class="muted">${byText}</div></td>
+        <td class="num">${bn(pr.qty)}</td>
+        <td class="num">${tk(pr.revenue)}</td>
+      </tr>`;
+              })
+              .join("");
+
+            const staffRows = Object.entries(staffMap)
+              .sort((a, b) => b[1].sale - a[1].sale)
+              .map(
+                ([name, info]) => `
+      <tr>
+        <td><b>${esc(name)}</b></td>
+        <td class="num">${bn(info.bills)}</td>
+        <td class="num">${bn(info.qty)}</td>
+        <td class="num"><b>${tk(info.sale)}</b></td>
+      </tr>
+    `,
+              )
+              .join("");
+
+            const billCards = sales
+              .map((s, idx) => {
+                const st = totals([s]);
+                const lines = (s.items || [])
+                  .map(
+                    (c) =>
+                      `<div class="bill-line">
+          <span>${esc(c.name)} × ${bn(c.qty)} <span class="muted">(${tk(c.sell)})</span></span>
+          <span>${tk(c.sell * c.qty)}</span>
+        </div>`,
+                  )
+                  .join("");
+                return `<div class="bill-card">
+        <div class="bill-card-head">
+          <span><b>বিল #${bn(idx + 1)}</b> · ${fmtTime(s.at)}</span>
+          <span class="badge staff">বিক্রয়কারী: ${esc(s.by)}</span>
+        </div>
+        ${lines}
+        ${s.disc ? `<div class="bill-line muted"><span>ছাড়</span><span>− ${tk(s.disc)}</span></div>` : ""}
+        <div class="bill-foot"><span>বিলের মোট</span><span>${tk(st.sale)}</span></div>
+      </div>`;
+              })
+              .join("");
+
+            bodyHtml = `
+      <h3>পণ্য অনুযায়ী বিক্রি ও বিক্রয়কারী</h3>
+      <div class="bill-table-wrap">
+        <table class="bill">
+          <thead><tr><th>পণ্য (কে বিক্রি করেছে)</th><th class="num">পরিমাণ</th><th class="num">মোট</th></tr></thead>
+          <tbody>${prodRows}</tbody>
+        </table>
+      </div>
+
+      <h3>বিক্রয়কারী অনুযায়ী সারসংক্ষেপ</h3>
+      <div class="bill-table-wrap">
+        <table class="bill">
+          <thead><tr><th>নাম</th><th class="num">বিল</th><th class="num">পিস</th><th class="num">বিক্রি</th></tr></thead>
+          <tbody>${staffRows}</tbody>
+        </table>
+      </div>
+
+      <h3>প্রতিটি বিলের বিস্তারিত (${bn(sales.length)} টি)</h3>
+      ${billCards}
+    `;
+          }
+
+          return `
+    <div class="modal-backdrop" onclick="if(event.target===this)app.closeDayModal()">
+      <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dayBillTitle">
+        <div class="modal-head">
+          <div>
+            <h2 id="dayBillTitle">দৈনিক বিক্রয় বিল</h2>
+            <div class="muted">${fmtDateTime(d.at)}${d.closedBy ? ` · বন্ধ করেছেন: ${esc(d.closedBy)}` : ""}</div>
+          </div>
+          <div class="no-print row">
+            ${btn("প্রিন্ট / PDF", "window.print()", "soft sm")}
+            ${btn("✕", "app.closeDayModal()", "sm icon-btn")}
+          </div>
+        </div>
+        <div class="kpi-grid">
+          <div class="kpi main-kpi"><div class="kpi-label">নিট বিক্রি</div><div class="kpi-val">${tk(d.sale)}</div></div>
+          <div class="kpi"><div class="kpi-label">মোট লাভ</div><div class="kpi-val">${tk(d.profit)}</div></div>
+          <div class="kpi"><div class="kpi-label">মোট ছাড়</div><div class="kpi-val">${tk(d.disc || 0)}</div></div>
+          <div class="kpi"><div class="kpi-label">গ্রস বিক্রি</div><div class="kpi-val">${tk(gross)}</div></div>
+          <div class="kpi"><div class="kpi-label">মোট খরচ</div><div class="kpi-val">${tk(cost)}</div></div>
+          <div class="kpi"><div class="kpi-label">মোট বিল / পিস</div><div class="kpi-val">${sales ? `${bn(sales.length)} / ${bn(d.totalQty || totals(sales).qty)}` : "—"}</div></div>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>
+  `;
+        }
+
+        // ---------- ACTIONS ----------
+        function login() {
+          const pin = en($("loginPin")?.value || "");
+          if (!pin) return say("পাসওয়ার্ড / পিন লিখুন", "bad");
+          if (pin === db.adminPin) {
+            db.user = {
+              name: db.adminName || "অ্যাডমিন",
+              owner: true,
+              role: "admin",
+            };
+            save();
+            go("sell");
+            return;
+          }
+          const staff = db.users.find((u) => u.pass === pin);
+          if (staff) {
+            db.user = {
+              id: staff.id,
+              name: staff.name,
+              owner: false,
+              role: "staff",
+            };
+            save();
+            go("sell");
+            return;
+          }
+          beep("err");
+          say("ভুল পাসওয়ার্ড বা পিন", "bad");
+        }
+
+        function logout() {
+          stopCam();
+          db.user = null;
+          sellQuery = "";
+          stockQuery = "";
+          itemQuery = "";
+          stockTarget = null;
+          oosTarget = null;
+          selectedDayId = null;
+          save();
+          say("");
+          draw();
+        }
+
+        function toggleLoginPw() {
+          loginPwShow = !loginPwShow;
+          draw();
+          $("loginPin")?.focus();
+        }
+
+        // Barcode scan handler (always plays beep on every scan!)
+        function handleScan(rawCode, fromScanner = true) {
+          const code = en(rawCode);
+          if (!code) return;
+
+          if (tab === "items" && camTarget) {
+            beep("ok");
+            syncItemDraft();
+            if (camTarget === "item-code") {
+              itemDraft.code = code;
+              stopCam();
+              const existing = find(code);
+              if (existing)
+                say(`এই বারকোডটি "${existing.name}" নামে আগেই আছে`, "warn");
+              else say(`বারকোড স্ক্যান হয়েছে: ${code}`);
+              draw();
+              $("p_name")?.focus();
+            } else if (camTarget === "item-box") {
+              itemDraft.box = code;
+              stopCam();
+              say(`কার্টনের বারকোড স্ক্যান হয়েছে: ${code}`);
+              draw();
+              $("p_cartons")?.focus();
+            }
+            return;
+          }
+
+          if (tab === "stock") {
+            const p = findAny(code);
+            if (!p) {
+              if (fromScanner) beep("err");
+              return say("অচেনা বারকোড: " + code, "bad");
+            }
+            if (fromScanner) beep("ok");
+            const isCartonScan = p.box && p.box === code && p.per > 0;
+            stockTarget = {
+              code: p.code,
+              unit: isCartonScan ? "carton" : "piece",
+              add: "",
+              minus: "",
+            };
+            say(`${p.name} নির্বাচিত — পরিমাণ দিয়ে "স্টক আপডেট করুন" চাপুন`);
+            draw();
+            setTimeout(() => $("stkAdd")?.focus(), 20);
+            return;
+          }
+
+          // SELL TAB
+          const p = find(code);
+          if (!p) {
+            if (fromScanner) beep("err");
+            return say("অচেনা বারকোড: " + code, "bad");
+          }
+          const c = db.cart.find((x) => x.code === p.code);
+          const inCart = c ? c.qty : 0;
+          if (inCart >= p.stock) {
+            if (fromScanner) beep("warn");
+            oosTarget = { code: p.code, addQty: 1 };
+            say(
+              `${p.name} স্টকে পর্যাপ্ত নেই — চাইলে স্টকে যোগ করে বিক্রি করুন`,
+              "warn",
+            );
+            draw();
+            return;
+          }
+          if (fromScanner) beep("ok");
+          if (c) c.qty += 1;
+          else
+            db.cart.push({
+              code: p.code,
+              name: p.name,
+              buy: p.buy,
+              sell: p.sell,
+              qty: 1,
+            });
+          sellQuery = "";
+          save();
+          draw();
+          say(`${p.name} কার্টে যোগ হয়েছে`);
+        }
+
+        function pickFromSearch(code) {
+          handleScan(code, false);
+        }
+
+        function onSellSearch(val) {
+          sellQuery = val;
+          const box = $("sellResults");
+          if (box) box.innerHTML = buildSellResultsHtml();
+        }
+
+        function onStockSearch(val) {
+          stockQuery = val;
+          const pos = $("stockSearch")?.selectionStart ?? val.length;
+          draw();
+          const el = $("stockSearch");
+          if (el) {
+            el.focus();
+            el.setSelectionRange(pos, pos);
+          }
+        }
+        function onStockSort(val) {
+          stockSort = val;
+          draw();
+        }
+
+        function onItemSearch(val) {
+          syncItemDraft();
+          itemQuery = val;
+          const pos = $("itemSearch")?.selectionStart ?? val.length;
+          draw();
+          const el = $("itemSearch");
+          if (el) {
+            el.focus();
+            el.setSelectionRange(pos, pos);
+          }
+        }
+        function onItemSort(val) {
+          syncItemDraft();
+          itemSort = val;
+          draw();
+        }
+
+        function qty(i, d) {
+          const c = db.cart[i];
+          if (!c) return;
+          const p = find(c.code);
+          if (d > 0 && (!p || c.qty >= p.stock)) {
+            if (p) {
+              beep("warn");
+              oosTarget = { code: p.code, addQty: 1 };
+              say(`${p.name} স্টকে আর নেই — স্টকে যোগ করে বিক্রি করুন`, "warn");
+              draw();
+              return;
+            }
+            return say("স্টকে আর নেই", "bad");
+          }
+          c.qty += d;
+          if (c.qty < 1) db.cart.splice(i, 1);
+          save();
+          draw();
+        }
+
+        function removeCart(i) {
+          db.cart.splice(i, 1);
+          save();
+          draw();
+        }
+
+        function setDisc(val) {
+          db.disc = Math.max(0, +en(val) || 0);
+          save();
+          paintSellTotals();
+        }
+
+        function sellNow() {
+          if (!db.cart.length) return say("আগে পণ্য যোগ করুন", "bad");
+          const total = sumCart();
+          if (db.disc > total) return say("ছাড় মোট দামের চেয়ে বেশি", "bad");
+          for (const c of db.cart) {
+            const p = find(c.code);
+            if (p && c.qty > p.stock) {
+              oosTarget = { code: p.code, addQty: c.qty - p.stock };
+              say(`${p.name} স্টকে পর্যাপ্ত নেই`, "warn");
+              draw();
+              return;
+            }
+          }
+          db.cart.forEach((c) => {
+            const p = find(c.code);
+            if (p) p.stock = Math.max(0, p.stock - c.qty);
+          });
+          db.sales.push({
+            at: Date.now(),
+            by: db.user.name,
+            disc: r(db.disc),
+            items: db.cart.map((x) => ({ ...x })),
+          });
+          db.cart = [];
+          db.disc = 0;
+          save();
+          draw();
+          beep("ok");
+          say("বিক্রি সম্পন্ন হয়েছে");
+        }
+
+        // Out-of-stock add & sell (strictly positive only!)
+        function cancelOOS() {
+          oosTarget = null;
+          renderModal();
+        }
+
+        function confirmOOS() {
+          if (!oosTarget) return;
+          const p = find(oosTarget.code);
+          if (!p) {
+            oosTarget = null;
+            return renderModal();
+          }
+          const addQty = Math.trunc(+en($("oosAddQty")?.value || 0) || 0);
+          if (addQty < 1)
+            return say("কমপক্ষে ১ পিস যোগ করতে হবে (কমানো যাবে না)", "bad");
+
+          p.stock += addQty;
+          logStock(p, addQty, "oos_sell");
+
+          const c = db.cart.find((x) => x.code === p.code);
+          if (c) c.qty += 1;
+          else
+            db.cart.push({
+              code: p.code,
+              name: p.name,
+              buy: p.buy,
+              sell: p.sell,
+              qty: 1,
+            });
+
+          oosTarget = null;
+          sellQuery = "";
+          save();
+          draw();
+          beep("ok");
+          say(
+            `${p.name}: স্টকে +${bn(addQty)} যোগ হয়েছে ও কার্টে নেওয়া হয়েছে`,
+          );
+        }
+
+        // Stock Editor Actions
+        function openStockEditor(code) {
+          const p = find(code);
+          if (!p) return;
+          stockTarget = { code: p.code, unit: "piece", add: "", minus: "" };
+          draw();
+          setTimeout(() => $("stkAdd")?.focus(), 20);
+        }
+        function closeStockEditor() {
+          stockTarget = null;
+          draw();
+        }
+        function setStockUnit(unit) {
+          if (!stockTarget) return;
+          stockTarget.unit = unit;
+          stockTarget.add = $("stkAdd")?.value ?? stockTarget.add;
+          stockTarget.minus = $("stkMinus")?.value ?? stockTarget.minus;
+          draw();
+        }
+        function applyStockUpdate() {
+          if (!stockTarget) return;
+          const p = find(stockTarget.code);
+          if (!p) return;
+          const addRaw = Math.trunc(+en($("stkAdd")?.value || 0) || 0);
+          const minusRaw = db.user?.owner
+            ? Math.trunc(+en($("stkMinus")?.value || 0) || 0)
+            : 0;
+
+          if (addRaw < 0 || minusRaw < 0)
+            return say("সঠিক ধনাত্মক সংখ্যা দিন", "bad");
+          if (!db.user?.owner && minusRaw > 0)
+            return say("স্টক কমানোর অনুমতি শুধু অ্যাডমিনের", "bad");
+
+          const mult = p.per > 0 && stockTarget.unit === "carton" ? p.per : 1;
+          const delta = (addRaw - minusRaw) * mult;
+          if (delta === 0) return say("যোগ বা বাদ এর পরিমাণ লিখুন", "bad");
+          if (!db.user?.owner && delta < 0)
+            return say("স্টাফ স্টক কমাতে পারবেন না", "bad");
+          if (p.stock + delta < 0)
+            return say("স্টক ০-এর নিচে যেতে পারবে না", "bad");
+
+          p.stock += delta;
+          logStock(
+            p,
+            delta,
+            "manual",
+            stockTarget.unit === "carton" ? "কার্টন আপডেট" : "পিস আপডেট",
+          );
+          const msg = `${p.name}: স্টক ${delta > 0 ? "+" : ""}${bn(delta)} → মোট ${bn(p.stock)} পিস`;
+          stockTarget = null;
+          save();
+          draw();
+          beep("ok");
+          say(msg);
+        }
+
+        // Product Form Actions
+        function setItemMode(mode) {
+          syncItemDraft();
+          itemFormMode = mode;
+          draw();
+        }
+
+        function genBarcode() {
+          syncItemDraft();
+          const code = "20" + String(Date.now()).slice(-10);
+          itemDraft.code = code;
+          draw();
+          say(`নতুন বারকোড তৈরি হয়েছে: ${code}`);
+        }
+
+        function onItemCodeKey(e, which) {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const c = en(e.target.value);
+          e.target.value = c;
+          if (!c) return;
+          beep("ok");
+          syncItemDraft();
+          if (which === "code") {
+            itemDraft.code = c;
+            const existing = find(c);
+            if (existing)
+              say(`এই বারকোডটি "${existing.name}" নামে আগেই আছে`, "warn");
+            else say(`বারকোড ধরা হয়েছে: ${c}`);
+            $("p_name")?.focus();
+          } else {
+            itemDraft.box = c;
+            say(`কার্টনের বারকোড ধরা হয়েছে: ${c}`);
+            $("p_cartons")?.focus();
+          }
+        }
+
+        function saveItem() {
+          syncItemDraft();
+          const name = (itemDraft.name || "").trim();
+          const code =
+            en(itemDraft.code) || "20" + String(Date.now()).slice(-10);
+          const sell = +en(itemDraft.sell);
+          const isCarton = itemFormMode === "carton";
+
+          if (!name) return say("পণ্যের নাম লিখুন", "bad");
+          if (!/^[ -~]+$/.test(code))
+            return say("বারকোডে ইংরেজি অক্ষর বা সংখ্যা দিন", "bad");
+          if (!(sell > 0)) return say("সঠিক বিক্রয় দাম দিন", "bad");
+
+          let buy = 0,
+            stock = 0,
+            box = "",
+            per = 0;
+
+          if (isCarton) {
+            box = en(itemDraft.box);
+            per = Math.trunc(+en(itemDraft.per) || 0);
+            const cartons = Math.trunc(+en(itemDraft.cartons) || 0);
+            const boxbuy = +en(itemDraft.boxbuy) || 0;
+            const pieceBuy = +en(itemDraft.buy) || 0;
+            if (per < 1) return say("প্রতি কার্টনে কয় পিস তা দিন", "bad");
+            if (cartons < 0) return say("সঠিক কার্টন সংখ্যা দিন", "bad");
+            stock = cartons * per;
+            buy = boxbuy > 0 ? boxbuy / per : pieceBuy;
+            if (!(buy > 0))
+              return say("কার্টনের বা প্রতি পিসের কেনা দাম দিন", "bad");
+          } else {
+            buy = +en(itemDraft.buy) || 0;
+            stock = Math.trunc(+en(itemDraft.stock) || 0);
+            if (!(buy > 0)) return say("সঠিক কেনা দাম দিন", "bad");
+            if (stock < 0) return say("সঠিক স্টক দিন", "bad");
+          }
+
+          const prev = editingCode ? find(editingCode) : find(code);
+          const createdAt = prev ? prev.createdAt || Date.now() : Date.now();
+          const nextObj = mkP(
+            code,
+            name,
+            r(buy),
+            r(sell),
+            stock,
+            box || (prev && !isCarton ? prev.box : ""),
+            per || (prev && !isCarton ? prev.per : 0),
+            createdAt,
+            itemFormMode,
+          );
+
+          if (editingCode) {
+            const idx = db.products.findIndex((x) => x.code === editingCode);
+            if (idx >= 0) db.products[idx] = nextObj;
+            else db.products.push(nextObj);
+          } else {
+            const idx = db.products.findIndex((x) => x.code === code);
+            if (idx >= 0) db.products[idx] = nextObj;
+            else db.products.push(nextObj);
+          }
+
+          lastStickerCode = code;
+          resetItemForm(true);
+          save();
+          draw();
+          say(`পণ্য সেভ হয়েছে (${bn(nextObj.stock)} পিস স্টক)`);
+        }
+
+        function editItem(code) {
+          const p = find(code);
+          if (!p) return;
+          editingCode = p.code;
+          itemFormMode =
+            p.addMode === "carton" && p.per > 0 ? "carton" : "piece";
+          const estCartons = p.per > 0 ? Math.floor(p.stock / p.per) : 0;
+          itemDraft = {
+            code: p.code,
+            name: p.name,
+            buy: String(r(p.buy)),
+            sell: String(r(p.sell)),
+            stock: String(p.stock),
+            box: p.box || "",
+            per: p.per ? String(p.per) : "",
+            boxbuy: p.per > 0 ? String(r(p.buy * p.per)) : "",
+            cartons: String(estCartons),
+          };
+          draw();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+          $("p_name")?.focus();
+        }
+
+        function cancelEdit() {
+          resetItemForm(false);
+          draw();
+        }
+
+        function removeItem(code, b) {
+          if (!armed(b)) return;
+          const idx = db.products.findIndex((x) => x.code === code);
+          if (idx < 0) return;
+          db.products.splice(idx, 1);
+          if (editingCode === code) resetItemForm(false);
+          if (lastStickerCode === code) lastStickerCode = null;
+          save();
+          draw();
+          say("পণ্য মুছে ফেলা হয়েছে");
+        }
+
+        // Sticker with official Saudi Riyal SVG path + Western numeric price ONLY
+        async function makeSticker(code) {
+          if (!window.JsBarcode) {
+            say("বারকোড লাইব্রেরি লোড হচ্ছে...", "warn");
+            for (const url of [
+              "https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js",
+              "https://unpkg.com/jsbarcode@3.11.5/dist/JsBarcode.all.min.js",
+            ]) {
+              try {
+                await loadScript(url);
+                if (window.JsBarcode) break;
+              } catch (e) {}
+            }
+            if (!window.JsBarcode)
+              return say(
+                "বারকোড লাইব্রেরি লোড হয়নি, ইন্টারনেট চেক করে রিলোড করুন",
+                "bad",
+              );
+            say("");
+          }
+          lastStickerCode = code;
+          drawStickerCanvas(code);
+          $("sticker")?.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function drawStickerCanvas(code) {
+          const host = $("sticker");
+          const p = find(code);
+          if (!host || !p || !window.JsBarcode) return;
+
+          const c = document.createElement("canvas");
+          const bc = document.createElement("canvas");
+          const ctx = c.getContext("2d");
+          c.width = 440;
+          c.height = 270;
+
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, c.width, c.height);
+
+          // Subtle dashed print border
+          ctx.strokeStyle = "#d4e0db";
+          ctx.lineWidth = 2;
+          ctx.strokeRect(4, 4, c.width - 8, c.height - 8);
+
+          // Product name
+          ctx.fillStyle = "#10251c";
+          ctx.textAlign = "center";
+          ctx.font = 'bold 26px "Hind Siliguri", sans-serif';
+          ctx.fillText(p.name, c.width / 2, 42, 404);
+
+          // Barcode
+          JsBarcode(bc, p.code, {
+            format: "CODE128",
+            height: 100,
+            width: 3,
+            fontSize: 22,
+            margin: 8,
+          });
+          const bw = Math.min(410, bc.width);
+          const bh = (bc.height * bw) / bc.width;
+          ctx.drawImage(bc, (c.width - bw) / 2, 54, bw, bh);
+
+          // Price line: Official Saudi Riyal symbol BEFORE number ONLY (no extra text!)
+          const priceText = fmtStickerNum(p.sell);
+          const priceFont = 'bold 42px "Hind Siliguri", Arial, sans-serif';
+          ctx.font = priceFont;
+          const textW = ctx.measureText(priceText).width;
+          const iconH = 32;
+          const iconW = iconH * (1124.14 / 1256.39);
+          const gap = 10;
+          const totalW = iconW + gap + textW;
+          const startX = (c.width - totalW) / 2;
+          const baselineY = 246;
+
+          // Draw Saudi Riyal vector using Path2D
+          ctx.save();
+          ctx.fillStyle = "#000000";
+          ctx.translate(startX, baselineY - iconH + 2);
+          ctx.scale(iconW / 1124.14, iconH / 1256.39);
+          ctx.fill(new Path2D(SAR_D1));
+          ctx.fill(new Path2D(SAR_D2));
+          ctx.restore();
+
+          // Draw numeric price right after symbol
+          ctx.fillStyle = "#000000";
+          ctx.textAlign = "left";
+          ctx.font = priceFont;
+          ctx.fillText(priceText, startX + iconW + gap, baselineY);
+
+          host.innerHTML = `<div class="panel" style="text-align:center">
+    <div style="font-weight:700;margin-bottom:4px">স্টিকার প্রিভিউ — ${esc(p.name)}</div>
+  </div>`;
+          const inner = host.firstElementChild;
+          inner.append(c);
+
+          const saveBtn = document.createElement("button");
+          saveBtn.type = "button";
+          saveBtn.textContent = "স্টিকারের ছবি সেভ করুন (PNG)";
+          saveBtn.className = "go wide";
+          saveBtn.onclick = async () => {
+            const filename = "sticker-" + p.code.replace(/\W/g, "") + ".png";
+            try {
+              const d = await window.claude?.use?.("downloads");
+              if (d) {
+                c.toBlob(async (blob) => {
+                  try {
+                    await d.save({ filename, data: blob });
+                    say("স্টিকার সেভ হয়েছে");
+                  } catch (e) {
+                    fallbackDownload(c, filename);
+                  }
+                });
+                return;
+              }
+            } catch (e) {}
+            fallbackDownload(c, filename);
+          };
+          inner.append(saveBtn);
+        }
+
+        function fallbackDownload(canvas, filename) {
+          try {
+            const a = document.createElement("a");
+            a.download = filename;
+            a.href = canvas.toDataURL("image/png");
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            say("স্টিকার ডাউনলোড হয়েছে");
+          } catch (e) {
+            say("সেভ করা যাচ্ছে না; স্ক্রিনশট নিন", "bad");
+          }
+        }
+
+        // Day closing & bill viewing
+        function closeDay(b) {
+          const open = db.sales.filter((s) => !s.closed);
+          if (!open.length) return say("বন্ধ করার মতো কোনো বিক্রি নেই", "bad");
+          if (!armed(b)) return;
+          const t = totals(open);
+          const snapshot = {
+            id: "day-" + Date.now(),
+            at: Date.now(),
+            gross: r(t.gross),
+            cost: r(t.cost),
+            disc: r(t.disc),
+            sale: r(t.sale),
+            profit: r(t.profit),
+            billCount: open.length,
+            totalQty: t.qty,
+            closedBy: db.user.name,
+            sales: JSON.parse(JSON.stringify(open)),
+          };
+          db.days.push(snapshot);
+          open.forEach((s) => {
+            s.closed = true;
+          });
+          save();
+          selectedDayId = snapshot.id;
+          draw();
+          beep("ok");
+          say("দিনের হিসাব ও সম্পূর্ণ বিল সেভ হয়েছে");
+        }
+
+        function openDay(id) {
+          selectedDayId = id;
+          renderModal();
+        }
+        function closeDayModal() {
+          selectedDayId = null;
+          renderModal();
+        }
+
+        // User Management Actions
+        function addStaff() {
+          const name = ($("u_name")?.value || "").trim();
+          const pass = en($("u_pass")?.value || "");
+          if (!name) return say("স্টাফের নাম লিখুন", "bad");
+          if (pass.length < 3)
+            return say("কমপক্ষে ৩ অক্ষরের পাসওয়ার্ড / পিন দিন", "bad");
+          if (pass === db.adminPin || db.users.some((u) => u.pass === pass)) {
+            return say(
+              "এই পাসওয়ার্ডটি আগে থেকেই ব্যবহার করা হচ্ছে — অন্য একটি দিন",
+              "bad",
+            );
+          }
+          db.users.push({
+            id: "u-" + Date.now(),
+            name,
+            pass,
+            createdAt: Date.now(),
+          });
+          save();
+          draw();
+          say(`${name} কে স্টাফ হিসেবে যোগ করা হয়েছে`);
+        }
+
+        function toggleStaffPw(id) {
+          revealedStaff[id] = !revealedStaff[id];
+          draw();
+        }
+
+        function removeStaff(id, b) {
+          if (!armed(b)) return;
+          const idx = db.users.findIndex((u) => u.id === id);
+          if (idx < 0) return;
+          const name = db.users[idx].name;
+          db.users.splice(idx, 1);
+          save();
+          draw();
+          say(`${name} কে তালিকা থেকে মুছে ফেলা হয়েছে`);
+        }
+
+        function updateAdmin() {
+          const name = ($("a_name")?.value || "").trim();
+          const newPin = en($("a_pin")?.value || "");
+          if (!name) return say("অ্যাডমিনের নাম লিখুন", "bad");
+          if (newPin) {
+            if (newPin.length < 3)
+              return say("পিন কমপক্ষে ৩ অক্ষরের হতে হবে", "bad");
+            if (db.users.some((u) => u.pass === newPin))
+              return say(
+                "এই পিনটি একজন স্টাফ ব্যবহার করছে — অন্যটি দিন",
+                "bad",
+              );
+            db.adminPin = newPin;
+          }
+          db.adminName = name;
+          if (db.user?.owner) db.user.name = name;
+          save();
+          draw();
+          say("অ্যাডমিন তথ্য আপডেট হয়েছে");
+        }
+
+        // Camera Scanner (shared for main scanner, add-product code, add-product box)
+        function stopCam() {
+          const prev = cam;
+          cam = null;
+          camTarget = null;
+          if ($("camBtn")) $("camBtn").textContent = "ক্যামেরা";
+          if ($("camHost")) $("camHost").innerHTML = "";
+          if ($("itemCamCode")) $("itemCamCode").innerHTML = "";
+          if ($("itemCamBox")) $("itemCamBox").innerHTML = "";
+          if (prev)
+            prev
+              .stop()
+              .then(() => prev.clear())
+              .catch(() => {});
+        }
+
+        function loadScript(src) {
+          return new Promise((resolve, reject) => {
+            const s = document.createElement("script");
+            s.src = src;
+            s.async = true;
+            const t = setTimeout(() => {
+              s.remove();
+              reject(new Error("timeout"));
+            }, 7000);
+            s.onload = () => {
+              clearTimeout(t);
+              resolve();
+            };
+            s.onerror = () => {
+              clearTimeout(t);
+              s.remove();
+              reject(new Error("load"));
+            };
+            document.head.appendChild(s);
+          });
+        }
+
+        async function ensureScannerLib() {
+          if (window.Html5Qrcode) return true;
+          say("ক্যামেরা স্ক্যানার লোড হচ্ছে...", "warn");
+          const fallbacks = [
+            "https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js",
+            "https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js",
+          ];
+          for (const url of fallbacks) {
+            try {
+              await loadScript(url);
+              if (window.Html5Qrcode) {
+                say("");
+                return true;
+              }
+            } catch (e) {}
+          }
+          return false;
+        }
+
+        async function startCam(target = "main") {
+          if (cam && camTarget === target) return stopCam();
+          stopCam();
+          const ok = await ensureScannerLib();
+          if (!ok) {
+            return say(
+              "ক্যামেরা স্ক্যানার লোড হয়নি। ইন্টারনেট চালু রেখে Safari বা Chrome ব্রাউজারে (অথবা HTTPS লিংকে) ফাইলটি খুলুন।",
+              "bad",
+            );
+          }
+          unlockAudio();
+
+          if (target === "item-code" || target === "item-box") syncItemDraft();
+
+          const hostId =
+            target === "item-code"
+              ? "itemCamCode"
+              : target === "item-box"
+                ? "itemCamBox"
+                : "camHost";
+          const host = $(hostId);
+          if (!host) return;
+
+          const readerId = "qr-reader-" + target;
+          host.innerHTML = `<div class="cam-header"><span>ক্যামেরা চালু আছে — বারকোড ধরুন</span><button type="button" class="sm del" onclick="app.stopCam()">বন্ধ</button></div><div id="${readerId}"></div>`;
+          if (target === "main" && $("camBtn"))
+            $("camBtn").textContent = "বন্ধ করুন";
+
+          camTarget = target;
+          cam = new Html5Qrcode(readerId);
+          const qrbox = (vw, vh) => {
+            const w = Math.max(170, Math.min(270, Math.floor(vw * 0.72)));
+            const h = Math.max(
+              100,
+              Math.min(160, Math.floor(Math.min(vw, vh) * 0.45)),
+            );
+            return { width: w, height: h };
+          };
+          try {
+            await cam.start(
+              { facingMode: "environment" },
+              { fps: 10, qrbox },
+              (code) => {
+                const now = Date.now();
+                if (code === lastScan[0] && now - lastScan[1] < 2200) {
+                  lastScan[1] = now;
+                  return;
+                }
+                lastScan = [code, now];
+                handleScan(code, true);
+              },
+            );
+          } catch (e) {
+            stopCam();
+            say(
+              "ক্যামেরা চালু হয়নি। ব্রাউজারে ক্যামেরার অনুমতি দিন এবং HTTPS লিংকে খুলুন।",
+              "bad",
+            );
+          }
+        }
+
+        // Wire top scanner controls
+        $("camBtn").onclick = () => startCam("main");
+        $("scan").onkeydown = (e) => {
+          if (e.key !== "Enter") return;
+          e.preventDefault();
+          const c = en(e.target.value);
+          e.target.value = "";
+          if (c) handleScan(c, true);
+        };
+
+        // Expose API for inline handlers
+        window.app = {
+          go,
+          login,
+          logout,
+          toggleLoginPw,
+          pickFromSearch,
+          onSellSearch,
+          qty,
+          removeCart,
+          setDisc,
+          sellNow,
+          cancelOOS,
+          confirmOOS,
+          onStockSearch,
+          onStockSort,
+          openStockEditor,
+          closeStockEditor,
+          setStockUnit,
+          updateStockPreview,
+          applyStockUpdate,
+          setItemMode,
+          genBarcode,
+          onItemCodeKey,
+          updateCartonCalc,
+          saveItem,
+          editItem,
+          cancelEdit,
+          removeItem,
+          onItemSearch,
+          onItemSort,
+          makeSticker,
+          closeDay,
+          openDay,
+          closeDayModal,
+          addStaff,
+          toggleStaffPw,
+          removeStaff,
+          updateAdmin,
+          startCam,
+          stopCam,
+        };
+
+        // Initial render
+        draw();
+
+        // Real-time sync from Firestore across all devices
+        window.addEventListener("load", () => {
+          if (window.cloudDB) {
+            window.cloudDB.listen((remote) => {
+              const localUser = db.user;
+              const localCart = db.cart;
+              const localDisc = db.disc;
+              db = migrateDB(remote);
+              db.user = localUser;
+              db.cart = localCart;
+              db.disc = localDisc;
+              save(false); // update local cache without re-uploading
+              draw();
+            });
+          }
+        });
+      })();
+    </script>
+  </body>
+</html>
